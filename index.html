@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Voting Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
+</head>
+
+<body style="font-family: Arial; text-align:center; padding:20px; margin:0; background:#f8fafc;">
+
+    <h1>Voting Dashboard</h1>
+
+    <button onclick="runAnalysis()"
+        style="padding:15px 30px; font-size:18px; background:#16a34a; color:white; border:none; border-radius:10px; cursor:pointer; margin-bottom:10px;">
+        🚀 RUN ANALYSIS & DOWNLOAD
+    </button>
+
+    <p id="loading" style="display:none; font-weight:bold; color:#2563eb;">
+        Loading data...
+    </p>
+
+    <div style="width:95%; max-width:1400px; margin:auto;">
+        <canvas id="chart" style="width:100%; height:500px;"></canvas>
+    </div>
+
+<script>
+async function runAnalysis() {
+    document.getElementById("loading").style.display = "block";
+
+    try {
+        const response = await fetch(
+            "https://evotingzone.mistpl.com/api/index.php/users/results"
+        );
+
+        const data = await response.json();
+
+        const votes = data.Votes_By_Batch.sort(
+            (a,b) => Number(a.batch) - Number(b.batch)
+        );
+
+        const labels = votes.map(x => x.batch);
+        const values = votes.map(x => Number(x.vote_count));
+
+        Chart.register(ChartDataLabels);
+
+        // destroy previous chart if rerun
+        if (window.myChart) {
+            window.myChart.destroy();
+        }
+
+        window.myChart = new Chart(document.getElementById("chart"), {
+            type: "bar",
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: "Votes",
+                    data: values,
+                    borderRadius: 5
+                }]
+            },
+            options: {
+                animation: false,
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    datalabels: {
+                        anchor: 'end',
+                        align: 'top',
+                        color: 'black',
+                        font: {
+                            weight: 'bold',
+                            size: 10
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        ticks: {
+                            maxRotation: 90,
+                            minRotation: 90,
+                            autoSkip: false,
+                            font: {
+                                size: 10
+                            }
+                        }
+                    },
+                    y: {
+                        beginAtZero: true
+                    }
+                }
+            }
+        });
+
+        // CSV download
+        const names = data.OTP_detail.map(x => x.name);
+        let csv = "name\n" + names.join("\n");
+
+        const blob = new Blob([csv], { type: "text/csv" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "names_only.csv";
+        link.click();
+
+    } catch (error) {
+        alert("Error loading data");
+        console.error(error);
+    }
+
+    document.getElementById("loading").style.display = "none";
+}
+</script>
+
+</body>
+</html>
